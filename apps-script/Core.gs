@@ -1,0 +1,14 @@
+const DEFAULT_MESSAGE = 'Olá, {nome}! Sua mensalidade de novembro está em aberto. Evite mais juros. Solicite o seu boleto por este canal.';
+const HEAD = ['Linha','Nome completo','Telefone','Nome para mensagem','Status','Data/hora','Motivo'];
+const PENDING='Pendente', SIM='Simulado — não enviado';
+function phone_(v){let s=String(v==null?'':v).trim();if(/^\d+(?:\.0+)?(?:e\+?\d+)?$/i.test(s)&&/[.e]/i.test(s)) s=String(Number(s));s=s.replace(/\D/g,'');if(s.length===10||s.length===11)s='55'+s;return /^55[1-9]{2}(?:[2-5]\d{7}|9\d{8})$/.test(s)?s:'';}
+function first_(v){return String(v).trim().split(/\s+/).slice(0,2).map(x=>x.toLocaleLowerCase('pt-BR').replace(/(^|[-'])\p{L}/gu,a=>a.toLocaleUpperCase('pt-BR'))).join(' ');}
+function buildRows_(input,blocked){const seen=new Set(), deny=new Set(blocked);return input.map(x=>{const name=String(x[1]||'').trim(), raw=String(x[2]||'').trim(), p=phone_(raw);let status=PENDING,why='';if(!name){status='Pendente de conferência';why='Nome ausente';}else if(!p){status='Número inválido';why='Formato brasileiro inválido';}else if(deny.has(p)){status='Bloqueado';why='Solicitação de não recebimento';}else if(seen.has(p)){status='Duplicidade';why='Telefone já consta nesta lista';}if(p&&name)seen.add(p);return [Number(x[0]),name,p||raw,first_(name),status,'',why];});}
+function cleanText_(v){let s=String(v==null?'':v);return /^[=+\-@\t\r]/.test(s)?"'"+s:s;}
+function deadline_(now,hhmm){if(!/^\d{2}:\d{2}$/.test(hhmm))throw Error('Horário inválido');let [h,m]=hhmm.split(':').map(Number);if(h>23||m>59)throw Error('Horário inválido');let day=Utilities.formatDate(now,'America/Fortaleza','yyyy-MM-dd');let end=new Date(day+'T'+hhmm+':00-03:00');if(end<=now)throw Error('Escolha um horário futuro de hoje.');if(h<8||h>17||(h===17&&m>0))throw Error('Horário limite deve estar entre 08:00 e 17:00.');return end.toISOString();}
+function business_(now){let hh=Number(Utilities.formatDate(now,'America/Fortaleza','HHmm'));return hh>=800&&hh<1700;}
+function counts_(rows){let c={total:rows.length,pendentes:0,simulados:0,enviados:0,outros:0};rows.forEach(r=>{if(r[4]===PENDING)c.pendentes++;else if(r[4]===SIM)c.simulados++;else if(r[4]==='Enviado — manual')c.enviados++;else c.outros++;});c.progresso=c.total?Math.round(100*(c.total-c.pendentes)/c.total):0;return c;}
+function nextIndex_(rows){return rows.findIndex(r=>r[4]===PENDING);}
+function shouldStop_(s,now){return !business_(now)||!s.deadline||now.getTime()>=new Date(s.deadline).getTime();}
+function message_(s,r){return s.message.split('{nome}').join(r[3]);}
+function tickDecision_(s,rows,now){if(s.status!=='Em execução'||s.mode!=='simulation')return 'idle';if(shouldStop_(s,now))return 'pause';if(nextIndex_(rows)<0)return 'finish';if(s.nextAt&&now.getTime()<new Date(s.nextAt).getTime())return 'wait';return 'simulate';}
