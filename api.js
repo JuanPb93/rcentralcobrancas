@@ -4,8 +4,7 @@
     'https://www.googleapis.com/auth/spreadsheets',
     'https://www.googleapis.com/auth/drive',
     'https://www.googleapis.com/auth/script.scriptapp',
-    'https://www.googleapis.com/auth/userinfo.email',
-    'https://www.googleapis.com/auth/script.external_request'
+    'https://www.googleapis.com/auth/userinfo.email'
   ].join(' ');
   const ALLOWED = new Set(['getSnapshot','importFile','uploadImage','imageData','saveConfig','command','markManual','manualNext','exportReport']);
   function validConfig(c){return !!c && /^[\w-]+\.apps\.googleusercontent\.com$/.test(c.CLIENT_ID||'') && /^[A-Za-z0-9_-]{20,}$/.test(c.DEPLOYMENT_ID||'') && !c.DEPLOYMENT_ID.startsWith('COLE_AQUI');}
