@@ -1,1 +1,1 @@
-window.RCC_EXTENSION_ID = 'lbjijmincbmlnhdbildoijiklkmgaehp';
+window.RCC_EXTENSION_ID="lbjijmincbmlnhdbildoijiklkmgaehp";
